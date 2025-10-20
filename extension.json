@@ -1,0 +1,69 @@
+{
+	"name": "ChatBot",
+	"version": "1.0.0",
+	"author": "Justin",
+	"url": "https://www.jthou.com",
+	"description": "AI ChatBot special page with DeepSeek integration",
+	"license-name": "GPL-2.0-or-later",
+	"type": "other",
+	"requires": {
+		"MediaWiki": ">= 1.42.0"
+	},
+	"config": {
+		"ChatBotApiKey": {
+			"value": "",
+			"description": "DeepSeek API key"
+		},
+		"ChatBotModel": {
+			"value": "deepseek-chat",
+			"description": "DeepSeek model name"
+		},
+		"ChatBotMaxTokens": {
+			"value": 2000,
+			"description": "Maximum tokens for AI response"
+		},
+		"ChatBotTemperature": {
+			"value": 0.7,
+			"description": "AI response temperature"
+		}
+	},
+	"config_prefix": "wg",
+	"AutoloadClasses": {
+		"MediaWiki\\Extension\\ChatBot\\SpecialChatBot": "includes/SpecialChatBot.php",
+		"MediaWiki\\Extension\\ChatBot\\ApiChatBot": "includes/ApiChatBot.php"
+	},
+	"ResourceModules": {
+		"ext.chatbot": {
+			"scripts": [
+				"extensions/ChatBot/modules/chatbot.js"
+			],
+			"styles": [
+				"extensions/ChatBot/modules/chatbot.css"
+			],
+			"dependencies": [
+				"jquery",
+				"mediawiki.api"
+			],
+			"messages": [
+				"chatbot-title",
+				"chatbot-placeholder",
+				"chatbot-send",
+				"chatbot-clear",
+				"chatbot-error",
+				"chatbot-welcome"
+			]
+		}
+	},
+	"APIModules": {
+		"chatbot": "MediaWiki\\Extension\\ChatBot\\ApiChatBot"
+	},
+	"SpecialPages": {
+		"ChatBot": "MediaWiki\\Extension\\ChatBot\\SpecialChatBot"
+	},
+	"MessagesDirs": {
+		"ChatBot": [
+			"i18n"
+		]
+	},
+	"manifest_version": 2
+}

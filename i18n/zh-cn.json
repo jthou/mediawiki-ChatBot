@@ -1,0 +1,14 @@
+{
+	"chatbot-title": "AI助手",
+	"chatbot-placeholder": "输入您的问题...",
+	"chatbot-send": "发送",
+	"chatbot-clear": "清除",
+	"chatbot-error": "错误",
+	"chatbot-welcome": "您好！我是AI助手，有什么可以帮助您的吗？",
+	"chatbot-ready": "准备就绪",
+	"chatbot-sending": "发送中...",
+	"chatbot-permission-denied": "您没有权限使用ChatBot",
+	"chatbot-api-key-not-configured": "API密钥未配置",
+	"chatbot-empty-message": "消息不能为空",
+	"chatbot-invalid-action": "无效的操作"
+}

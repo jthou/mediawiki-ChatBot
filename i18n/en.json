@@ -1,0 +1,14 @@
+{
+	"chatbot-title": "AI Assistant",
+	"chatbot-placeholder": "Enter your question...",
+	"chatbot-send": "Send",
+	"chatbot-clear": "Clear",
+	"chatbot-error": "Error",
+	"chatbot-welcome": "Hello! I'm an AI assistant. How can I help you?",
+	"chatbot-ready": "Ready",
+	"chatbot-sending": "Sending...",
+	"chatbot-permission-denied": "You don't have permission to use ChatBot",
+	"chatbot-api-key-not-configured": "API key not configured",
+	"chatbot-empty-message": "Message cannot be empty",
+	"chatbot-invalid-action": "Invalid action"
+}
