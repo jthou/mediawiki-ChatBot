@@ -188,6 +188,28 @@ class ApiChatBotTools {
 						]
 					]
 				]
+			],
+			[
+				'type' => 'function',
+				'function' => [
+					'name' => 'get_subpages',
+					'description' => '获取指定页面的所有子页面。子页面是指标题以"父页面/"开头的页面。',
+					'parameters' => [
+						'type' => 'object',
+						'properties' => [
+							'title' => [
+								'type' => 'string',
+								'description' => '父页面标题'
+							],
+							'limit' => [
+								'type' => 'number',
+								'description' => '返回结果的最大数量（默认 100）',
+								'default' => 100
+							]
+						],
+						'required' => ['title']
+					]
+				]
 			]
 		];
 	}
@@ -223,13 +245,16 @@ class ApiChatBotTools {
 			case 'get_user_info':
 				return self::getUserInfo($services, $arguments);
 			
-			case 'get_all_pages':
-				return self::getAllPages($services, $arguments);
-			
-			default:
-				return [
-					'error' => 'Unknown tool: ' . $toolName
-				];
+		case 'get_all_pages':
+			return self::getAllPages($services, $arguments);
+		
+		case 'get_subpages':
+			return self::getSubpages($services, $arguments);
+		
+		default:
+			return [
+				'error' => 'Unknown tool: ' . $toolName
+			];
 		}
 	}
 	
@@ -240,6 +265,23 @@ class ApiChatBotTools {
 		$search = $arguments['search'] ?? '';
 		$limit = $arguments['limit'] ?? 10;
 		
+		// 首先尝试精确匹配标题
+		$titleFactory = $services->getTitleFactory();
+		$titleObj = $titleFactory->newFromText($search);
+		
+		if ($titleObj && $titleObj->exists()) {
+			return [
+				'results' => [[
+					'title' => $titleObj->getText(),
+					'url' => $titleObj->getFullURL(),
+				]]
+			];
+		}
+		
+		// 如果精确匹配失败，尝试模糊搜索
+		// 去掉特殊字符进行搜索
+		$searchCleaned = preg_replace('/[\/:：]/', ' ', $search);
+		
 		// 使用 SearchEngine API 进行搜索
 		$searchEngineFactory = $services->getSearchEngineFactory();
 		$searchEngine = $searchEngineFactory->create();
@@ -247,7 +289,7 @@ class ApiChatBotTools {
 		$searchEngine->setNamespaces([NS_MAIN]);
 		
 		// 搜索标题和内容
-		$results = $searchEngine->searchText($search);
+		$results = $searchEngine->searchText($searchCleaned);
 		
 		if (!$results || !($results instanceof \ISearchResultSet)) {
 			return ['error' => 'Search failed'];
@@ -286,7 +328,21 @@ class ApiChatBotTools {
 		$titleFactory = $services->getTitleFactory();
 		$wikiPageFactory = $services->getWikiPageFactory();
 		
-		$titleObj = $titleFactory->newFromText($title);
+		// 尝试多种标题格式
+		$titleVariants = [
+			$title,
+			str_replace('/', '_', $title),  // 替换斜杠
+			str_replace('：', ':', $title),  // 替换中文冒号
+		];
+		
+		$titleObj = null;
+		foreach ($titleVariants as $variant) {
+			$titleObj = $titleFactory->newFromText($variant);
+			if ($titleObj && $titleObj->exists()) {
+				break;
+			}
+		}
+		
 		if (!$titleObj || !$titleObj->exists()) {
 			return ['error' => 'Page not found: ' . $title];
 		}
@@ -304,7 +360,7 @@ class ApiChatBotTools {
 		}
 		
 		return [
-			'title' => $title,
+			'title' => $titleObj->getFullText(),
 			'content' => $content->getText()
 		];
 	}
@@ -368,32 +424,36 @@ class ApiChatBotTools {
 	private static function getRecentChanges($services, $arguments) {
 		$limit = intval($arguments['limit'] ?? 50);
 		
-		// 使用 RecentChange 类获取最近更改
+		// 使用 MediaWiki 内部 API
 		$changes = [];
-		$count = 0;
 		
-		// 通过数据库查询，但使用正确的 API
+		// 使用 PageSelectQueryBuilder 获取最近更新的页面
+		$pageStore = $services->getPageStore();
 		$db = $services->getDBLoadBalancer()->getConnectionRef(DB_REPLICA);
+		
+		// 获取最近更新的页面 ID
 		$res = $db->newSelectQueryBuilder()
-			->select(['rc_title', 'rc_timestamp', 'rc_user_text', 'rc_comment_text'])
-			->from('recentchanges')
-			->where(['rc_type' => [RC_EDIT, RC_NEW]])
-			->orderBy('rc_timestamp', 'DESC')
+			->select(['page_id', 'page_title', 'page_namespace'])
+			->from('page')
+			->join('revision', null, 'rev_page=page_id')
+			->where(['rev_id = page_latest'])
+			->orderBy('rev_timestamp', 'DESC')
 			->limit($limit)
 			->caller(__METHOD__)
 			->fetchResultSet();
 		
+		$titleFactory = $services->getTitleFactory();
 		foreach ($res as $row) {
-			$changes[] = [
-				'title' => $row->rc_title,
-				'timestamp' => $row->rc_timestamp,
-				'user' => $row->rc_user_text,
-				'comment' => $row->rc_comment_text
-			];
-			$count++;
+			$title = $titleFactory->newFromID($row->page_id);
+			if ($title && $title->exists()) {
+				$changes[] = [
+					'title' => $title->getPrefixedText(),
+					'url' => $title->getFullURL()
+				];
+			}
 		}
 		
-		return $count > 0 ? ['changes' => $changes] : ['error' => 'No recent changes found'];
+		return count($changes) > 0 ? ['changes' => $changes, 'count' => count($changes)] : ['error' => 'No recent changes found'];
 	}
 	
 	/**
@@ -407,29 +467,39 @@ class ApiChatBotTools {
 		}
 		
 		$titleFactory = $services->getTitleFactory();
-		$titleObj = $titleFactory->newFromText($title);
+		$wikiPageFactory = $services->getWikiPageFactory();
+		
+		// 尝试多种标题格式
+		$titleVariants = [
+			$title,
+			str_replace('/', '_', $title),
+			str_replace('：', ':', $title),
+		];
+		
+		$titleObj = null;
+		foreach ($titleVariants as $variant) {
+			$titleObj = $titleFactory->newFromText($variant);
+			if ($titleObj && $titleObj->exists()) {
+				break;
+			}
+		}
 		
 		if (!$titleObj || !$titleObj->exists()) {
 			return ['error' => 'Page not found: ' . $title];
 		}
 		
-		$pageId = $titleObj->getArticleID();
-		$db = $services->getDBLoadBalancer()->getConnectionRef(DB_REPLICA);
+		// 使用 WikiPage::getCategories() API
+		$page = $wikiPageFactory->newFromTitle($titleObj);
+		$categories = $page->getCategories();
 		
-		$res = $db->select(
-			'categorylinks',
-			['cl_to'],
-			['cl_from' => $pageId],
-			__METHOD__,
-			['LIMIT' => 50]
-		);
-		
-		$categories = [];
-		foreach ($res as $row) {
-			$categories[] = $row->cl_to;
+		$categoryList = [];
+		foreach ($categories as $category) {
+			if ($category->getNamespace() === NS_CATEGORY) {
+				$categoryList[] = $category->getText();
+			}
 		}
 		
-		return ['categories' => $categories];
+		return ['categories' => $categoryList, 'count' => count($categoryList)];
 	}
 	
 	/**
@@ -438,21 +508,24 @@ class ApiChatBotTools {
 	private static function getAllCategories($services, $arguments) {
 		$limit = intval($arguments['limit'] ?? 100);
 		
-		$db = $services->getDBLoadBalancer()->getConnectionRef(DB_REPLICA);
+		// 使用 PageStore API
+		$pageStore = $services->getPageStore();
+		$titleFactory = $services->getTitleFactory();
 		
-		// 查询所有分类（在 category 命名空间的页面）
-		$res = $db->newSelectQueryBuilder()
-			->select(['page_title'])
-			->from('page')
-			->where(['page_namespace' => NS_CATEGORY])
-			->orderBy('page_title')
+		// 使用 PageSelectQueryBuilder 查询分类命名空间
+		$pages = $pageStore->newSelectQueryBuilder()
+			->whereNamespace(NS_CATEGORY)
+			->orderByPageId()
 			->limit($limit)
 			->caller(__METHOD__)
-			->fetchResultSet();
+			->fetchPageRecords();
 		
 		$categories = [];
-		foreach ($res as $row) {
-			$categories[] = str_replace('_', ' ', $row->page_title); // 将下划线替换为空格
+		foreach ($pages as $page) {
+			$title = $titleFactory->castFromPageIdentity($page);
+			if ($title) {
+				$categories[] = $title->getText();
+			}
 		}
 		
 		return ['categories' => $categories, 'total' => count($categories)];
@@ -489,46 +562,97 @@ class ApiChatBotTools {
 	 */
 	private static function getAllPages($services, $arguments) {
 		$limit = intval($arguments['limit'] ?? 100);
-		$offset = intval($arguments['offset'] ?? 0);
 		$namespace = intval($arguments['namespace'] ?? -1);
 		
-		$db = $services->getDBLoadBalancer()->getConnectionRef(DB_REPLICA);
+		// 使用 PageStore API
+		$pageStore = $services->getPageStore();
+		$titleFactory = $services->getTitleFactory();
+		$namespaceInfo = $services->getNamespaceInfo();
 		
-		$queryBuilder = $db->newSelectQueryBuilder()
-			->select(['page_title', 'page_namespace'])
-			->from('page')
-			->orderBy('page_title')
+		$queryBuilder = $pageStore->newSelectQueryBuilder()
+			->orderByPageId()
 			->limit($limit)
-			->offset($offset)
 			->caller(__METHOD__);
 		
 		// 如果指定了命名空间，添加过滤条件
 		if ($namespace >= 0) {
-			$queryBuilder->where(['page_namespace' => $namespace]);
+			$queryBuilder->whereNamespace($namespace);
 		}
 		
-		$res = $queryBuilder->fetchResultSet();
+		$pages = $queryBuilder->fetchPageRecords();
 		
-		$pages = [];
-		foreach ($res as $row) {
-			$title = str_replace('_', ' ', $row->page_title); // 将下划线替换为空格
-			
-			// 如果需要显示命名空间
-			if ($row->page_namespace == 0) {
-				$pages[] = $title;
-			} else {
-				// 添加命名空间前缀
-				$nsText = $services->getNamespaceInfo()->getCanonicalName($row->page_namespace);
-				$pages[] = ($nsText ? $nsText . ':' : '') . $title;
+		$pageList = [];
+		foreach ($pages as $page) {
+			$title = $titleFactory->castFromPageIdentity($page);
+			if ($title) {
+				$pageList[] = $title->getPrefixedText();
 			}
 		}
 		
 		return [
-			'pages' => $pages,
-			'total' => count($pages),
+			'pages' => $pageList,
+			'total' => count($pageList),
 			'limit' => $limit,
-			'offset' => $offset,
 			'namespace' => $namespace
+		];
+	}
+	
+	/**
+	 * 获取页面的所有子页面
+	 */
+	private static function getSubpages($services, $arguments) {
+		$title = $arguments['title'] ?? '';
+		$limit = intval($arguments['limit'] ?? 100);
+		
+		if (empty($title)) {
+			return ['error' => 'Title is required'];
+		}
+		
+		$titleFactory = $services->getTitleFactory();
+		$pageStore = $services->getPageStore();
+		
+		// 尝试获取父标题对象
+		$titleVariants = [
+			$title,
+			str_replace('/', '_', $title),  // 替换斜杠
+			str_replace('：', ':', $title),  // 替换中文冒号
+		];
+		
+		$parentTitleObj = null;
+		foreach ($titleVariants as $variant) {
+			$parentTitleObj = $titleFactory->newFromText($variant);
+			if ($parentTitleObj && $parentTitleObj->exists()) {
+				break;
+			}
+		}
+		
+		if (!$parentTitleObj || !$parentTitleObj->exists()) {
+			return ['error' => 'Page not found: ' . $title];
+		}
+		
+		// 使用 PageStore::getSubpages() API
+		$parentPage = $pageStore->getPageByTitle($parentTitleObj);
+		if (!$parentPage) {
+			return ['error' => 'Failed to load parent page'];
+		}
+		
+		$subpageRecords = $pageStore->getSubpages($parentPage, $limit);
+		$subpages = [];
+		
+		foreach ($subpageRecords as $subpageRecord) {
+			$subpageTitle = $titleFactory->castFromPageIdentity($subpageRecord);
+			if ($subpageTitle) {
+				$subpages[] = [
+					'title' => $subpageTitle->getFullText(),
+					'url' => $subpageTitle->getFullURL(),
+				];
+			}
+		}
+		
+		return [
+			'parent' => $parentTitleObj->getFullText(),
+			'subpages' => $subpages,
+			'count' => count($subpages)
 		];
 	}
 	

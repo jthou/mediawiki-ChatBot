@@ -65,20 +65,22 @@ fi
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "第二部分：Tool 调用 API (8 个工具)"
+echo "第二部分：Tool 调用 API (10 个工具)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-# Test tools individually
+# Test tools individually - 修正参数名和添加缺失的工具
 tools=(
-    "search_pages:{\"query\":\"test\"}"
-    "get_page_content:{\"title\":\"Main Page\"}"
-    "get_page_rendered:{\"title\":\"Main Page\"}"
-    "search_content:{\"query\":\"wiki\"}"
-    "get_recent_changes:{}"
-    "get_categories:{\"title\":\"Main Page\"}"
+    "search_pages:{\"search\":\"首页\",\"limit\":5}"
+    "get_page_content:{\"title\":\"首页\"}"
+    "get_page_rendered:{\"title\":\"首页\"}"
+    "search_content:{\"search\":\"wiki\",\"limit\":5}"
+    "get_recent_changes:{\"limit\":10}"
+    "get_categories:{\"title\":\"首页\"}"
     "get_all_categories:{\"limit\":20}"
-    "get_user_info:{\"username\":\"Admin\"}"
+    "get_user_info:{}"
+    "get_all_pages:{\"limit\":20,\"namespace\":0}"
+    "get_subpages:{\"title\":\"Google-Agentic Design Patterns\",\"limit\":10}"
 )
 
 for tool in "${tools[@]}"; do
@@ -170,7 +172,7 @@ echo "  2. status    - 检查系统状态"
 echo "  3. tools     - 获取可用工具列表"
 echo "  4. logs      - 获取对话日志"
 echo ""
-echo "Tool 调用工具 (8 个):"
+echo "Tool 调用工具 (10 个):"
 echo "  1. search_pages     - 搜索页面"
 echo "  2. get_page_content - 获取页面内容"
 echo "  3. get_page_rendered - 获取页面渲染结果"
@@ -179,8 +181,10 @@ echo "  5. get_recent_changes - 获取最近更改"
 echo "  6. get_categories    - 获取页面分类"
 echo "  7. get_all_categories - 获取所有分类"
 echo "  8. get_user_info     - 获取用户信息"
+echo "  9. get_all_pages     - 获取所有页面"
+echo "  10. get_subpages     - 获取子页面"
 echo ""
-echo "总计: 12 个端点"
+echo "总计: 14 个端点"
 echo ""
 
 if [ $FAIL -eq 0 ]; then

@@ -77,15 +77,39 @@ $wgChatBotZhipuAiApiKey = 'your-zhipuai-api-key'; // ZhipuAI API密钥
 ```
 ChatBot/
 ├── extension.json          # 扩展配置
+├── docs/                   # 文档目录
+│   ├── PERMISSIONS.md      # 权限配置指南
+│   ├── TOOLS.md            # Tools设计文档
+│   ├── TOOLS_USAGE.md      # Tools使用指南
+│   ├── TOOLS_SELECTION.md  # Tools选择功能说明
+│   ├── FRONTEND_TOOLS_USAGE.md  # 前端Tools使用指南
+│   ├── LOGGING.md          # 日志系统文档
+│   ├── LOGGING_EXAMPLE.md  # 日志使用示例
+│   ├── LOGGING_SYSTEM_SUMMARY.md  # 日志系统总结
+│   ├── API_MISMATCHES.md   # API不匹配报告
+│   └── TEST_RESULTS.md     # 测试结果
 ├── includes/
 │   ├── SpecialChatBot.php  # 特殊页面
-│   └── ApiChatBot.php      # API模块
+│   ├── ApiChatBot.php      # API模块
+│   ├── ApiChatBotTools.php # Tools API
+│   └── ChatBotLogger.php   # 日志系统
 ├── modules/
 │   ├── chatbot.js         # 前端JavaScript
 │   └── chatbot.css       # 样式文件
+├── resources/
+│   └── js/
+│       └── ChatBotLogger.js  # 前端日志
 ├── i18n/                  # 国际化文件
+├── tests/                 # 测试文件
 └── README.md              # 说明文档
 ```
+
+## 文档
+
+详细的文档位于 `docs/` 目录：
+
+- **[docs/README.md](docs/README.md)** - 文档索引和快速查找指南
+- 权限配置、Tools API、日志系统等详细文档
 
 ## 开发
 
