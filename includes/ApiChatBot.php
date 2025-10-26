@@ -992,11 +992,23 @@ class ApiChatBot extends ApiBase {
 					break;
 					
 				case 'get_user_info':
-					if ( isset( $toolResult['username'] ) ) {
-						$output .= "用户：{$toolResult['username']}\n";
-						if ( isset( $toolResult['groups'] ) && !empty( $toolResult['groups'] ) ) {
-							$output .= "用户组：" . implode( ', ', $toolResult['groups'] ) . "\n";
+					if ( isset( $toolResult['user'] ) ) {
+						$output .= "用户：{$toolResult['user']['name']}\n";
+						if ( isset( $toolResult['user']['groups'] ) && !empty( $toolResult['user']['groups'] ) ) {
+							$output .= "用户组：" . implode( ', ', $toolResult['user']['groups'] ) . "\n";
 						}
+					}
+					break;
+					
+				case 'get_all_pages':
+					if ( isset( $toolResult['pages'] ) && !empty( $toolResult['pages'] ) ) {
+						$total = $toolResult['total'] ?? count( $toolResult['pages'] );
+						$output .= "找到 {$total} 个页面：\n";
+						foreach ( $toolResult['pages'] as $page ) {
+							$output .= "• {$page}\n";
+						}
+					} else {
+						$output .= "未找到页面\n";
 					}
 					break;
 					

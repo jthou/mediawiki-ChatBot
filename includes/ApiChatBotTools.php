@@ -161,6 +161,33 @@ class ApiChatBotTools {
 						]
 					]
 				]
+			],
+			[
+				'type' => 'function',
+				'function' => [
+					'name' => 'get_all_pages',
+					'description' => '获取 wiki 中所有页面的标题列表。',
+					'parameters' => [
+						'type' => 'object',
+						'properties' => [
+							'limit' => [
+								'type' => 'number',
+								'description' => '返回结果的最大数量（默认 100）',
+								'default' => 100
+							],
+							'offset' => [
+								'type' => 'number',
+								'description' => '起始位置（从 0 开始，默认 0）',
+								'default' => 0
+							],
+							'namespace' => [
+								'type' => 'number',
+								'description' => '命名空间（0=主命名空间，默认 -1 表示所有命名空间）',
+								'default' => -1
+							]
+						]
+					]
+				]
 			]
 		];
 	}
@@ -195,6 +222,9 @@ class ApiChatBotTools {
 			
 			case 'get_user_info':
 				return self::getUserInfo($services, $arguments);
+			
+			case 'get_all_pages':
+				return self::getAllPages($services, $arguments);
 			
 			default:
 				return [
@@ -451,6 +481,54 @@ class ApiChatBotTools {
 				'groups' => $wgUser->getGroups(),
 				'editcount' => $wgUser->getEditCount()
 			]
+		];
+	}
+	
+	/**
+	 * 获取所有页面标题
+	 */
+	private static function getAllPages($services, $arguments) {
+		$limit = intval($arguments['limit'] ?? 100);
+		$offset = intval($arguments['offset'] ?? 0);
+		$namespace = intval($arguments['namespace'] ?? -1);
+		
+		$db = $services->getDBLoadBalancer()->getConnectionRef(DB_REPLICA);
+		
+		$queryBuilder = $db->newSelectQueryBuilder()
+			->select(['page_title', 'page_namespace'])
+			->from('page')
+			->orderBy('page_title')
+			->limit($limit)
+			->offset($offset)
+			->caller(__METHOD__);
+		
+		// 如果指定了命名空间，添加过滤条件
+		if ($namespace >= 0) {
+			$queryBuilder->where(['page_namespace' => $namespace]);
+		}
+		
+		$res = $queryBuilder->fetchResultSet();
+		
+		$pages = [];
+		foreach ($res as $row) {
+			$title = str_replace('_', ' ', $row->page_title); // 将下划线替换为空格
+			
+			// 如果需要显示命名空间
+			if ($row->page_namespace == 0) {
+				$pages[] = $title;
+			} else {
+				// 添加命名空间前缀
+				$nsText = $services->getNamespaceInfo()->getCanonicalName($row->page_namespace);
+				$pages[] = ($nsText ? $nsText . ':' : '') . $title;
+			}
+		}
+		
+		return [
+			'pages' => $pages,
+			'total' => count($pages),
+			'limit' => $limit,
+			'offset' => $offset,
+			'namespace' => $namespace
 		];
 	}
 	
