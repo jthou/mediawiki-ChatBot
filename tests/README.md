@@ -1,5 +1,17 @@
 # ChatBot Tests
 
+## 🚀 快速开始
+
+```bash
+# 一键运行所有测试
+./run_all_tests.sh
+```
+
+这会运行：
+- Unit测试 (15个)
+- Functional测试 (14个)  
+- Integration测试 (17个)
+
 ## 测试目录结构
 
 ```

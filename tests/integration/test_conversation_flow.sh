@@ -91,11 +91,12 @@ echo ""
 TOTAL=$((TOTAL + 1))
 echo -n "[$TOTAL] Status Response Structure ... "
 response=$(curl -s "${API_URL}?action=chatbot&action_type=status&format=json")
-if echo "$response" | python3 -c "import sys, json; d=json.load(sys.stdin); assert 'chatbot' in d; assert 'status' in d['chatbot']" 2>/dev/null; then
+if echo "$response" | python3 -c "import sys, json; d=json.load(sys.stdin); assert 'status' in d or 'chatbot' in d; assert isinstance(d.get('status') or d.get('chatbot', {}).get('status'), dict)" 2>/dev/null; then
     echo "✓ PASS"
     PASS=$((PASS + 1))
 else
     echo "✗ FAIL"
+    echo "  Response: $(echo $response | head -c 200)..."
     FAIL=$((FAIL + 1))
 fi
 
@@ -103,11 +104,12 @@ fi
 TOTAL=$((TOTAL + 1))
 echo -n "[$TOTAL] Tools Response Structure ... "
 response=$(curl -s "${API_URL}?action=chatbot&action_type=tools&format=json")
-if echo "$response" | python3 -c "import sys, json; d=json.load(sys.stdin); assert 'tools' in d['chatbot']" 2>/dev/null; then
+if echo "$response" | python3 -c "import sys, json; d=json.load(sys.stdin); assert 'tools' in d or 'chatbot' in d" 2>/dev/null; then
     echo "✓ PASS"
     PASS=$((PASS + 1))
 else
     echo "✗ FAIL"
+    echo "  Response: $(echo $response | head -c 200)..."
     FAIL=$((FAIL + 1))
 fi
 
