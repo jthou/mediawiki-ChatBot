@@ -10,13 +10,21 @@
 		"MediaWiki": ">= 1.42.0"
 	},
 	"config": {
-		"ChatBotApiKey": {
+		"ChatBotProvider": {
+			"value": "deepseek",
+			"description": "AI provider: deepseek, zhipuai"
+		},
+		"ChatBotDeepSeekApiKey": {
 			"value": "",
 			"description": "DeepSeek API key"
 		},
+		"ChatBotZhipuAiApiKey": {
+			"value": "",
+			"description": "ZhipuAI API key"
+		},
 		"ChatBotModel": {
 			"value": "deepseek-chat",
-			"description": "DeepSeek model name"
+			"description": "AI model name"
 		},
 		"ChatBotMaxTokens": {
 			"value": 2000,
@@ -25,12 +33,22 @@
 		"ChatBotTemperature": {
 			"value": 0.7,
 			"description": "AI response temperature"
+		},
+		"ChatBotEnableDebugLog": {
+			"value": true,
+			"description": "Enable debug logging for ChatBot"
+		},
+		"ChatBotDebugLevel": {
+			"value": "INFO",
+			"description": "Debug log level: DEBUG, INFO, WARN, ERROR"
 		}
 	},
 	"config_prefix": "wg",
 	"AutoloadClasses": {
 		"MediaWiki\\Extension\\ChatBot\\SpecialChatBot": "includes/SpecialChatBot.php",
-		"MediaWiki\\Extension\\ChatBot\\ApiChatBot": "includes/ApiChatBot.php"
+		"MediaWiki\\Extension\\ChatBot\\ApiChatBot": "includes/ApiChatBot.php",
+		"MediaWiki\\Extension\\ChatBot\\ApiChatBotTools": "includes/ApiChatBotTools.php",
+		"MediaWiki\\Extension\\ChatBot\\ChatBotLogger": "includes/ChatBotLogger.php"
 	},
 	"ResourceModules": {
 		"ext.chatbot": {
@@ -55,7 +73,9 @@
 		}
 	},
 	"APIModules": {
-		"chatbot": "MediaWiki\\Extension\\ChatBot\\ApiChatBot"
+		"chatbot": {
+			"class": "MediaWiki\\Extension\\ChatBot\\ApiChatBot"
+		}
 	},
 	"SpecialPages": {
 		"ChatBot": "MediaWiki\\Extension\\ChatBot\\SpecialChatBot"
@@ -64,6 +84,9 @@
 		"ChatBot": [
 			"i18n"
 		]
+	},
+	"AutoloadNamespaces": {
+		"MediaWiki\\Extension\\ChatBot\\Tests\\": "tests/phpunit"
 	},
 	"manifest_version": 2
 }

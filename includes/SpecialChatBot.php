@@ -42,10 +42,8 @@ class SpecialChatBot extends SpecialPage {
 		// 获取配置
 		$config = MediaWikiServices::getInstance()->getMainConfig();
 		$chatbotConfig = [
-			'api_key' => $config->get( 'ChatBotApiKey' ),
-			'model' => $config->get( 'ChatBotModel' ),
-			'max_tokens' => $config->get( 'ChatBotMaxTokens' ),
-			'temperature' => $config->get( 'ChatBotTemperature' )
+			'deepseek_api_key' => $config->get( 'ChatBotDeepSeekApiKey' ),
+			'zhipuai_api_key' => $config->get( 'ChatBotZhipuAiApiKey' )
 		];
 		
 		// 添加配置变量
@@ -54,7 +52,9 @@ class SpecialChatBot extends SpecialPage {
 		] );
 		
 		// 检查API Key
-		if ( empty( $chatbotConfig['api_key'] ) ) {
+		$hasApiKey = !empty( $config->get( 'ChatBotDeepSeekApiKey' ) ) || !empty( $config->get( 'ChatBotZhipuAiApiKey' ) );
+		
+		if ( !$hasApiKey ) {
 			$output->addWikiMsg( 'chatbot-api-key-not-configured' );
 			return;
 		}
@@ -100,6 +100,63 @@ class SpecialChatBot extends SpecialPage {
 		
 		$html .= Html::closeElement( 'div' );
 		
+		// 流式模式切换区域
+		$html .= Html::openElement( 'div', [ 'class' => 'chatbot-controls' ] );
+		
+		// 流式显示开关
+		$html .= Html::openElement( 'div', [ 'class' => 'chatbot-stream-control' ] );
+		$html .= Html::rawElement( 'label', [ 'for' => 'chatbot-stream-toggle' ], 
+			Html::element( 'input', [
+				'type' => 'checkbox',
+				'id' => 'chatbot-stream-toggle',
+				'checked' => true
+			] ) . ' 流式显示' );
+		$html .= Html::closeElement( 'div' );
+		
+		// Tools 功能开关
+		$html .= Html::openElement( 'div', [ 'class' => 'chatbot-tools-control' ] );
+		$html .= Html::rawElement( 'label', [ 'for' => 'chatbot-tools-toggle' ], 
+			Html::element( 'input', [
+				'type' => 'checkbox',
+				'id' => 'chatbot-tools-toggle',
+				'checked' => true
+			] ) . ' 🛠️ 启用 Tools' );
+		
+		// 工具下拉框（由 JavaScript 动态填充）
+		$html .= Html::rawElement( 'select', [
+			'id' => 'chatbot-tools-select',
+			'class' => 'chatbot-tools-select',
+			'disabled' => true
+		], Html::element( 'option', [ 'value' => '' ], '加载中...' ) );
+		
+		$html .= Html::closeElement( 'div' );
+		
+		// AI提供商选择区域
+		$html .= Html::openElement( 'div', [ 'class' => 'chatbot-provider-control' ] );
+		$html .= Html::rawElement( 'label', [ 'for' => 'chatbot-provider-select' ], 'AI提供商: ' );
+		$html .= Html::rawElement( 'select', [
+			'id' => 'chatbot-provider-select',
+			'class' => 'chatbot-provider-select'
+		], 
+			Html::element( 'option', [ 'value' => 'deepseek' ], 'DeepSeek' ) .
+			Html::element( 'option', [ 'value' => 'zhipuai' ], 'ZhipuAI' )
+		);
+		$html .= Html::closeElement( 'div' );
+		
+		// AI模型选择区域
+		$html .= Html::openElement( 'div', [ 'class' => 'chatbot-model-control' ] );
+		$html .= Html::rawElement( 'label', [ 'for' => 'chatbot-model-select' ], 'AI模型: ' );
+		$html .= Html::rawElement( 'select', [
+			'id' => 'chatbot-model-select',
+			'class' => 'chatbot-model-select'
+		], 
+			Html::element( 'option', [ 'value' => 'deepseek-chat' ], 'deepseek-chat' ) .
+			Html::element( 'option', [ 'value' => 'deepseek-reasoner' ], 'deepseek-reasoner' )
+		);
+		$html .= Html::closeElement( 'div' );
+		
+		$html .= Html::closeElement( 'div' );
+		
 		// 状态区域
 		$html .= Html::openElement( 'div', [ 'id' => 'chatbot-status', 'class' => 'chatbot-status' ] );
 		$html .= Html::element( 'span', [ 'class' => 'chatbot-status-text' ], $this->msg( 'chatbot-ready' )->text() );
@@ -107,6 +164,15 @@ class SpecialChatBot extends SpecialPage {
 		
 		$html .= Html::closeElement( 'div' );
 		$html .= Html::closeElement( 'div' );
+		$html .= Html::closeElement( 'div' );
+		
+		// 查看日志链接（移到最下面）
+		$html .= Html::openElement( 'div', [ 'class' => 'chatbot-logs-link' ] );
+		$html .= Html::element( 'a', [
+			'href' => '#',
+			'id' => 'chatbot-view-logs',
+			'class' => 'chatbot-logs-btn'
+		], '查看聊天日志' );
 		$html .= Html::closeElement( 'div' );
 		
 		$output->addHTML( $html );

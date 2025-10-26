@@ -1,15 +1,26 @@
 # ChatBot Extension for MediaWiki
 
-一个为MediaWiki设计的AI聊天机器人扩展，集成了DeepSeek API。
+一个为MediaWiki设计的AI聊天机器人扩展，支持多个AI提供商和流式显示。
 
 ## 功能特性
 
 - 🤖 AI聊天机器人界面
-- 🔗 DeepSeek API集成
+- 🔄 多AI提供商支持（DeepSeek、ZhipuAI）
 - 📱 响应式设计
+- 🌊 流式/非流式显示切换
 - 🔒 用户权限控制
 - 🌐 多语言支持
 - 📊 调试日志
+
+## 支持的AI提供商
+
+### DeepSeek
+- 模型：deepseek-chat
+- API：https://api.deepseek.com
+
+### ZhipuAI（智谱AI）
+- 模型：glm-4.6
+- API：https://open.bigmodel.cn
 
 ## 安装
 
@@ -19,22 +30,25 @@
 ```php
 wfLoadExtension( 'ChatBot' );
 
-// 配置DeepSeek API
-$wgChatBotApiKey = 'your-deepseek-api-key';
-$wgChatBotModel = 'deepseek-chat';
-$wgChatBotMaxTokens = 2000;
-$wgChatBotTemperature = 0.7;
+// ChatBot 多模型配置
+$wgChatBotProvider = 'deepseek'; // 可选: deepseek, zhipuai
+$wgChatBotDeepSeekApiKey = 'your-deepseek-api-key'; // DeepSeek API密钥
+$wgChatBotZhipuAiApiKey = 'your-zhipuai-api-key'; // ZhipuAI API密钥
 ```
 
 ## 配置
 
 ### 必需配置
 
-- `$wgChatBotApiKey`: DeepSeek API密钥
+- `$wgChatBotProvider`: AI提供商（deepseek 或 zhipuai）
+- `$wgChatBotDeepSeekApiKey`: DeepSeek API密钥（使用DeepSeek时必需）
+- `$wgChatBotZhipuAiApiKey`: ZhipuAI API密钥（使用ZhipuAI时必需）
 
 ### 可选配置
 
-- `$wgChatBotModel`: 模型名称（默认：deepseek-chat）
+- `$wgChatBotModel`: 模型名称
+  - DeepSeek: deepseek-chat
+  - ZhipuAI: glm-4.6
 - `$wgChatBotMaxTokens`: 最大令牌数（默认：2000）
 - `$wgChatBotTemperature`: 温度参数（默认：0.7）
 
@@ -45,13 +59,16 @@ $wgChatBotTemperature = 0.7;
 ## 使用方法
 
 1. 访问 `Special:ChatBot` 页面
-2. 在聊天界面中输入消息
-3. AI会回复你的消息
+2. 选择流式/非流式显示模式
+3. 在聊天界面中输入消息
+4. AI会回复你的消息
 
 ## 技术特性
 
 - 智能DNS解析（自动处理DNS问题）
 - SSL证书自动处理
+- 流式/非流式显示切换
+- 多AI提供商支持
 - 详细的调试日志
 - 错误处理和用户友好的错误消息
 
@@ -87,6 +104,7 @@ tail -f /opt/homebrew/var/www/mediawiki-1.42.7/debug.log
 ## 版本历史
 
 - v1.0.0: 初始版本，支持基本的AI聊天功能
+- v1.1.0: 添加流式SSE支持和多模型支持
 
 ## 许可证
 
