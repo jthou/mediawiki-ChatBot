@@ -269,6 +269,21 @@
 		},
 		
 		/**
+		 * 转义 HTML 但保留格式
+		 */
+		escapeHtml: function ( text ) {
+			// 先转义 HTML 特殊字符
+			var div = document.createElement( 'div' );
+			div.textContent = text;
+			var escaped = div.innerHTML;
+			
+			// 保留换行符 - 将 \n 转换为 <br>
+			escaped = escaped.replace( /\n/g, '<br>' );
+			
+			return escaped;
+		},
+		
+		/**
 		 * 流式显示响应
 		 */
 		streamResponse: function ( messageId, response ) {
@@ -280,7 +295,8 @@
 			function typeText() {
 				if ( index < response.length ) {
 					text += response.charAt( index );
-					content.text( text );
+					// 使用 html() 而不是 text()，以便显示换行符
+					content.html( self.escapeHtml( text ) );
 					self.scrollToBottom();
 					index++;
 					setTimeout( typeText, 30 ); // 30ms延迟，模拟打字效果
@@ -305,8 +321,11 @@
 		 * 添加消息到界面
 		 */
 		addMessage: function ( type, content ) {
+			// 转义 HTML 并保留换行格式
+			var escapedContent = this.escapeHtml( content );
+			
 			var messageHtml = $( '<div class="chatbot-message chatbot-message-' + type + '">' )
-				.append( $( '<div class="chatbot-message-content">' ).text( content ) )
+				.append( $( '<div class="chatbot-message-content">' ).html( escapedContent ) )
 				.append( $( '<div class="chatbot-message-time">' ).text( new Date().toLocaleTimeString() ) );
 			
 			$( '#chatbot-messages' ).append( messageHtml );

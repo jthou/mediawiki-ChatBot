@@ -597,10 +597,8 @@ class ApiChatBot extends ApiBase {
 					file_put_contents( $logFile, '[' . date('Y-m-d H:i:s') . '] [INFO] Tool result: ' . json_encode( $toolResult ) . "\n", FILE_APPEND );
 				}
 				
-				// 返回工具执行结果
-				// 注意：这里应该将结果发回 LLM 进行进一步处理
-				// 目前先返回工具执行结果给用户
-				$responseContent = '工具执行完成。结果：' . json_encode( $toolResults );
+				// 格式化工具执行结果为用户友好的格式
+				$responseContent = $this->formatToolResults( $toolResults, $message['tool_calls'] );
 			} elseif ( isset( $message['content'] ) ) {
 				$responseContent = $message['content'];
 			}
@@ -916,6 +914,103 @@ class ApiChatBot extends ApiBase {
 		wfDebugLog( 'ChatBot', 'Tool result: ' . json_encode( $result ) );
 		
 		$this->getResult()->addValue( null, 'tool_result', $result );
+	}
+	
+	/**
+	 * 格式化工具执行结果为用户友好的格式
+	 */
+	private function formatToolResults( $toolResults, $toolCalls ) {
+		$output = "";
+		
+		foreach ( $toolCalls as $index => $toolCall ) {
+			$toolName = $toolCall['function']['name'];
+			$toolArgs = json_decode( $toolCall['function']['arguments'], true );
+			$toolResult = $toolResults[$index] ?? [];
+			
+			// 根据不同的工具和结果类型格式化
+			switch ( $toolName ) {
+				case 'get_page_content':
+					if ( isset( $toolResult['title'] ) && isset( $toolResult['content'] ) ) {
+						$output .= "页面：{$toolResult['title']}\n\n";
+						$content = html_entity_decode( $toolResult['content'], ENT_QUOTES | ENT_HTML401, 'UTF-8' );
+						$output .= $content . "\n";
+					} else {
+						$output .= "未找到页面内容\n";
+					}
+					break;
+					
+				case 'get_page_rendered':
+					if ( isset( $toolResult['title'] ) && isset( $toolResult['rendered'] ) ) {
+						$output .= "页面：{$toolResult['title']}\n\n";
+						$output .= "渲染内容已获取（HTML格式）\n";
+					} else {
+						$output .= "未找到渲染内容\n";
+					}
+					break;
+					
+				case 'search_pages':
+					if ( isset( $toolResult['results'] ) && !empty( $toolResult['results'] ) ) {
+						$output .= "找到 " . count( $toolResult['results'] ) . " 个页面：\n";
+						foreach ( $toolResult['results'] as $item ) {
+							$title = $item['title'] ?? '';
+							$url = $item['url'] ?? '';
+							if ( $url ) {
+								$output .= "• {$title}\n";
+							} else {
+								$output .= "• {$title}\n";
+							}
+						}
+					} else {
+						$output .= "未找到匹配的页面\n";
+					}
+					break;
+					
+				case 'get_categories':
+				case 'get_all_categories':
+					if ( isset( $toolResult['categories'] ) && !empty( $toolResult['categories'] ) ) {
+						$output .= "分类标签：\n";
+						foreach ( $toolResult['categories'] as $cat ) {
+							$output .= "• {$cat}\n";
+						}
+					} else {
+						$output .= "未找到分类\n";
+					}
+					break;
+					
+				case 'get_recent_changes':
+					if ( isset( $toolResult['changes'] ) && !empty( $toolResult['changes'] ) ) {
+						$output .= "最近更改（最近 " . count( $toolResult['changes'] ) . " 条）：\n";
+						foreach ( array_slice( $toolResult['changes'], 0, 10 ) as $change ) {
+							$title = $change['title'] ?? '';
+							$user = $change['user'] ?? '';
+							$timestamp = $change['timestamp'] ?? '';
+							$output .= "• {$title} - {$user} ({$timestamp})\n";
+						}
+					} else {
+						$output .= "暂无最近更改\n";
+					}
+					break;
+					
+				case 'get_user_info':
+					if ( isset( $toolResult['username'] ) ) {
+						$output .= "用户：{$toolResult['username']}\n";
+						if ( isset( $toolResult['groups'] ) && !empty( $toolResult['groups'] ) ) {
+							$output .= "用户组：" . implode( ', ', $toolResult['groups'] ) . "\n";
+						}
+					}
+					break;
+					
+				default:
+					// 其他工具，简单显示
+					if ( !empty( $toolResult ) ) {
+						$output .= json_encode( $toolResult, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n";
+					}
+			}
+			
+			$output .= "\n";
+		}
+		
+		return trim( $output );
 	}
 	
 }
