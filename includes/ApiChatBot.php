@@ -436,11 +436,6 @@ class ApiChatBot extends ApiBase {
 			'Authorization: Bearer ' . $apiKey
 		];
 		
-		// 如果使用IP地址，添加Host头
-		if ( strpos( $apiUrl, '116.205.40.114' ) !== false ) {
-			$headers[] = 'Host: api.deepseek.com';
-		}
-		
 		curl_setopt( $ch, CURLOPT_HTTPHEADER, $headers );
 		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 		curl_setopt( $ch, CURLOPT_TIMEOUT, 120 );
@@ -450,15 +445,9 @@ class ApiChatBot extends ApiBase {
 			curl_setopt( $ch, CURLOPT_WRITEFUNCTION, [ $this, 'streamCallback' ] );
 		}
 		
-		// 如果使用IP地址，跳过SSL验证
-		if ( strpos( $apiUrl, '116.205.40.114' ) !== false ) {
-			curl_setopt( $ch, CURLOPT_SSL_VERIFYPEER, false );
-			curl_setopt( $ch, CURLOPT_SSL_VERIFYHOST, false );
-			wfDebugLog( 'ChatBot', 'Using IP address, skipping SSL verification' );
-		} else {
-			curl_setopt( $ch, CURLOPT_SSL_VERIFYPEER, true );
-			wfDebugLog( 'ChatBot', 'Using domain name, enabling SSL verification' );
-		}
+		// 启用 SSL 验证
+		curl_setopt( $ch, CURLOPT_SSL_VERIFYPEER, true );
+		curl_setopt( $ch, CURLOPT_SSL_VERIFYHOST, 2 );
 		
 		if ( $stream ) {
 			// 流式模式：初始化流式响应数据
@@ -675,21 +664,9 @@ class ApiChatBot extends ApiBase {
 	 * 解析API URL，如果DNS失败则使用IP地址
 	 */
 	private function resolveApiUrl() {
+		// 使用官方 API 域名
 		$domain = 'api.deepseek.com';
-		$ip = '116.205.40.114';
-		
-		// 尝试解析域名
-		$result = gethostbyname( $domain );
-		
-		if ( $result === $domain ) {
-			// DNS解析失败，使用IP地址
-			wfDebugLog( 'ChatBot', 'DNS resolution failed for ' . $domain . ', using IP: ' . $ip );
-			return 'https://' . $ip . '/v1/chat/completions';
-		} else {
-			// DNS解析成功，使用域名
-			wfDebugLog( 'ChatBot', 'DNS resolution successful for ' . $domain . ': ' . $result );
-			return 'https://' . $domain . '/v1/chat/completions';
-		}
+		return 'https://' . $domain . '/v1/chat/completions';
 	}
 	
 	/**

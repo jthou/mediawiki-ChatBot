@@ -2,7 +2,7 @@
 	"name": "ChatBot",
 	"version": "1.0.0",
 	"author": "Justin",
-	"url": "https://www.jthou.com",
+	"url": "http://www.jthou.com",
 	"description": "AI ChatBot special page with DeepSeek integration",
 	"license-name": "GPL-2.0-or-later",
 	"type": "other",
